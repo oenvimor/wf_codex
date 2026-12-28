@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"wf_ollama/trace"
+	"wf_common/trace"
 )
 
 type threadStartRequest struct {

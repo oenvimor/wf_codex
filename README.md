@@ -1,6 +1,6 @@
 # wf_codex
 
-Go 服务封装本机 Codex App Server 的 stdio 协议。与 `wf_ollama` 同级放置，复用其 `trace` 包。使用 Go 1.26，运行真实会话需要可用的 Codex CLI。
+Go 服务封装本机 Codex App Server 的 stdio 协议。与 [wf_common](../wf_common/README.md) 同级放置，使用 `wf_common/trace` 传递调用链 ID。使用 Go 1.26，运行真实会话需要可用的 Codex CLI。
 
 ```go
 import codex "wf_codex"
