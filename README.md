@@ -17,7 +17,7 @@ defer svc.Close()
 threadID, err := svc.StartThread(ctx, repositoryPath)
 ```
 
-构造时启动子进程并完成 initialize 和 initialized 握手，初始化超时 30 秒，失败直接返回错误。后续请求串行复用该进程，排队和调用共用 30 秒超时。调用只创建会话，不发送任务内容。首次发送消息之前，空会话可能只存在于进程内存中。
+构造时启动子进程并完成 initialize 和 initialized 握手，初始化超时 30 秒，失败直接返回错误。后续请求串行复用该进程，排队和调用共用 30 秒超时。`StartThread` 只创建会话。调用 `turnID, err := svc.StartTurn(ctx, threadID, text)` 发送文本，收到确认后返回轮次 ID，不等待执行完成。首次发送消息之前，空会话可能只存在于进程内存中。
 
 ```sh
 go test -race ./...
