@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"log"
 	"os/exec"
 )
 
@@ -20,6 +21,7 @@ type process struct {
 
 func launch(binary string) (*process, error) {
 	cmd := exec.Command(binary, "app-server", "--stdio")
+	cmd.Stderr = log.Writer()
 	in, err := cmd.StdinPipe()
 	if err != nil {
 		return nil, err
