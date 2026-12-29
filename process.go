@@ -63,6 +63,9 @@ func launch(binary string) (*process, error) {
 			}
 			if msg.ID == 0 {
 				switch msg.Method {
+				// Codex 的文本增量不走 RPC response，需要直接分发给当前轮次 watch。
+				case "item/agentMessage/delta", "item/plan/delta":
+					p.receiveDelta(msg.Params)
 				case "item/completed":
 					p.receiveItemCompleted(msg.Params)
 				case "turn/completed":

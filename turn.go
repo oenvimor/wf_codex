@@ -41,6 +41,21 @@ func (c *Service) StartTrackedTurn(ctx context.Context, threadID, text string) (
 	return c.startTurn(ctx, threadID, text, true)
 }
 
+// SubscribeTurn 返回正在执行轮次的增量输出。
+// 轮次完成后 watch 会被清理，调用方应通过 thread/read 获取最终正文。
+func (c *Service) SubscribeTurn(threadID, turnID string) (<-chan TurnDelta, bool) {
+	if c.proc == nil {
+		return nil, false
+	}
+	c.proc.watches.mu.Lock()
+	defer c.proc.watches.mu.Unlock()
+	w := c.proc.watches.byThread[threadID]
+	if w == nil || (w.id != "" && w.id != turnID) {
+		return nil, false
+	}
+	return w.updates, true
+}
+
 func (c *Service) startTurn(ctx context.Context, threadID, text string, track bool) (id string, completion <-chan TurnCompleted, err error) {
 	ctx, traceID := trace.Ensure(ctx)
 	start := time.Now()
@@ -58,7 +73,7 @@ func (c *Service) startTurn(ctx context.Context, threadID, text string, track bo
 		if !track {
 			return p.call(ctx, "turn/start", req, &result)
 		}
-		w := &completionWatch{early: make(map[string]TurnCompleted), result: make(chan TurnCompleted, 1)}
+		w := &completionWatch{early: make(map[string]TurnCompleted), result: make(chan TurnCompleted, 1), updates: make(chan TurnDelta, 256)}
 		p.watches.mu.Lock()
 		if p.watches.byThread == nil {
 			p.watches.byThread = make(map[string]*completionWatch)
