@@ -2,6 +2,7 @@ package codex
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"log"
 	"strings"
@@ -40,4 +41,30 @@ func (c *Service) StartThread(ctx context.Context, cwd string) (id string, err e
 		return "", errors.New("thread/start returned empty thread.id")
 	}
 	return id, nil
+}
+
+type threadReadRequest struct {
+	ThreadID     string `json:"threadId"`
+	IncludeTurns bool   `json:"includeTurns"`
+}
+
+type ThreadReadResponse struct {
+	Thread json.RawMessage `json:"thread"`
+}
+
+// ReadThread 从 Codex 查询会话及其轮次和消息。
+func (c *Service) ReadThread(ctx context.Context, threadID string) (result ThreadReadResponse, err error) {
+	ctx, traceID := trace.Ensure(ctx)
+	start := time.Now()
+	defer func() {
+		log.Printf("trace_id=%s Codex thread/read thread_id=%q duration=%s error=%v", traceID, threadID, time.Since(start), err)
+	}()
+	threadID = strings.TrimSpace(threadID)
+	if threadID == "" {
+		return result, errors.New("会话 ID 不能为空")
+	}
+	ctx, cancel := context.WithTimeout(ctx, requestTimeout)
+	defer cancel()
+	err = c.call(ctx, "thread/read", threadReadRequest{ThreadID: threadID, IncludeTurns: true}, &result)
+	return result, err
 }
