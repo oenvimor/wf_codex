@@ -8,6 +8,7 @@ import (
 )
 
 type process struct {
+	watches completionWatches
 	cmd     *exec.Cmd
 	stdin   io.WriteCloser
 	replies chan rpcResponse
@@ -36,6 +37,17 @@ func launch(binary string) (*process, error) {
 	p := &process{cmd: cmd, stdin: in, replies: make(chan rpcResponse), done: make(chan struct{}), stopped: make(chan struct{})}
 	go func() {
 		defer close(p.done)
+		defer func() {
+			p.watches.mu.Lock()
+			defer p.watches.mu.Unlock()
+			p.watches.exited = true
+			for threadID, w := range p.watches.byThread {
+				if w.id != "" {
+					close(w.result)
+					delete(p.watches.byThread, threadID)
+				}
+			}
+		}()
 		defer cmd.Wait()
 		dec := json.NewDecoder(out)
 		for {
@@ -46,6 +58,14 @@ func launch(binary string) (*process, error) {
 					_ = cmd.Process.Kill()
 				}
 				return
+			}
+			if msg.ID == 0 {
+				switch msg.Method {
+				case "item/completed":
+					p.receiveItemCompleted(msg.Params)
+				case "turn/completed":
+					p.receiveCompletion(msg.Params)
+				}
 			}
 			if msg.Method != "" || msg.ID == 0 {
 				continue

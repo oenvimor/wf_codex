@@ -19,6 +19,7 @@ type rpcError struct {
 }
 
 type rpcResponse struct {
+	Params json.RawMessage `json:"params"`
 	ID     int             `json:"id"`
 	Method string          `json:"method"`
 	Error  *rpcError       `json:"error"`
@@ -75,6 +76,10 @@ func (p *process) call(ctx context.Context, method string, params any, target an
 
 // 所有业务方法共用进程调度，子进程退出后在下一次调用时重连。
 func (c *Service) call(ctx context.Context, method string, params, target any) error {
+	return c.withProcess(ctx, func(p *process) error { return p.call(ctx, method, params, target) })
+}
+
+func (c *Service) withProcess(ctx context.Context, run func(*process) error) error {
 	select {
 	case c.busy <- struct{}{}:
 		defer func() { <-c.busy }()
@@ -90,5 +95,5 @@ func (c *Service) call(ctx context.Context, method string, params, target any) e
 	if err := c.connect(ctx); err != nil {
 		return err
 	}
-	return c.proc.call(ctx, method, params, target)
+	return run(c.proc)
 }
