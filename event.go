@@ -50,10 +50,21 @@ func (p *process) receiveCompletion(raw json.RawMessage) {
 	}
 	p.watches.mu.Lock()
 	defer p.watches.mu.Unlock()
-	w := p.watches.byThread[event.ThreadID]
+	// turn/completed 通知在部分 Codex 版本中不带 threadId，按活动轮次 ID 回查。
+	threadID := event.ThreadID
+	w := p.watches.byThread[threadID]
+	if w == nil && threadID == "" {
+		for id, candidate := range p.watches.byThread {
+			if candidate.id == event.Turn.ID {
+				threadID, w = id, candidate
+				break
+			}
+		}
+	}
 	if w == nil {
 		return
 	}
+	event.ThreadID = threadID
 	if w.id == "" {
 		w.early[event.Turn.ID] = event
 		return

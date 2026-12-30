@@ -112,7 +112,7 @@ sleep 0.1
 echo '{"method":"item/agentMessage/delta","params":{"threadId":"thread-a","turnId":"turn-a","itemId":"item-a","delta":"第一段"}}'
 echo '{"method":"item/agentMessage/delta","params":{"threadId":"thread-a","turnId":"turn-a","itemId":"item-a","delta":"第二段"}}'
 echo '{"method":"item/completed","params":{"threadId":"thread-a","turnId":"turn-a","item":{"id":"item-a","type":"agentMessage","text":"第一段第二段"}}}'
-echo '{"method":"turn/completed","params":{"threadId":"thread-a","turn":{"id":"turn-a","status":"completed"}}}'
+echo '{"method":"turn/completed","params":{"turn":{"id":"turn-a","status":"completed"}}}'
 `
 	if err := os.WriteFile(binary, []byte(script), 0700); err != nil {
 		t.Fatal(err)
