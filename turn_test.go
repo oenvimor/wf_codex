@@ -50,8 +50,12 @@ echo '{"id":4,"error":{"code":-1,"message":"rejected"}}'
 	if _, err := svc.StartTurn(ctx, "thread-a", "next"); err == nil || !strings.Contains(err.Error(), "empty turn.id") {
 		t.Fatal(err)
 	}
-	if _, err := svc.StartTurn(ctx, "thread-a", "next"); err == nil || !strings.Contains(err.Error(), "rejected") {
+	logs.Reset()
+	if _, _, err := svc.StartTrackedTurnWithOptions(ctx, "thread-a", "next", TurnOptions{Model: " test-model ", Effort: " high "}); err == nil || !strings.Contains(err.Error(), "rejected") {
 		t.Fatal(err)
+	}
+	if !strings.Contains(logs.String(), "trace_id="+traceID+" ") || !strings.Contains(logs.String(), `model="test-model" effort="high"`) {
+		t.Fatal(logs.String())
 	}
 }
 
